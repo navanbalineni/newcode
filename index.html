@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VeCheck Scanner</title>
+</head>
+<body>
+    <h2>VeCheck Barcode Scanner</h2>
+
+    <form id="scanForm">
+        <input type="text" id="barcode" placeholder="Enter Barcode" />
+        <button type="submit">Scan</button>
+    </form>
+
+    <div id="result"></div>
+
+    <script>
+        document.getElementById("scanForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+
+            const barcode = document.getElementById("barcode").value;
+
+            const formData = new FormData();
+            formData.append("manual_barcode", barcode);
+
+            const response = await fetch("/api/scan", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+            const resultDiv = document.getElementById("result");
+
+            if (data.success && data.data.found) {
+                const product = data.data;
+
+                let html = `
+                    <h3>${product.name}</h3>
+                    <p><strong>Brand:</strong> ${product.brand}</p>
+                    <p><strong>Ingredients:</strong> ${product.ingredients}</p>
+                    <h4>Ingredient Details:</h4>
+                `;
+
+                product.ingredient_details.forEach(ing => {
+                    html += `
+                        <div style="border:1px solid #ccc; padding:10px; margin:10px;">
+                            <strong>${ing.name}</strong>
+                            <p><b>Uses:</b> ${ing.uses || "Not Available"}</p>
+                            <p><b>Disadvantages:</b> ${ing.disadvantages || "Not Available"}</p>
+                        </div>
+                    `;
+                });
+
+                resultDiv.innerHTML = html;
+            } else {
+                resultDiv.innerHTML = "<p>Product not found.</p>";
+            }
+        });
+    </script>
+</body>
+</html>
